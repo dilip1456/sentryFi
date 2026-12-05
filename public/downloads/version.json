@@ -1,9 +1,9 @@
 {
   "versionName": "1.1.0",
-  "versionCode": 1254,
-  "sha256": "a9fd6fac7aec385efb0dffb838a2bf0c6bab5e347cd8def72a59dd9b968aebfa",
-  "size": 7510760,
-  "releaseNotes": "build(deps-dev): bump the dev-tooling group across 1 directory with 7 updates",
+  "versionCode": 1255,
+  "sha256": "2ef62ddc70ff90375482d8c1d07d6563ca82eba7367e6823bc47aa2064c1f59a",
+  "size": 7510656,
+  "releaseNotes": "Spending: move 'Counts as' to txn detail, compact phone rows (#77)",
   "apkPath": "/downloads/SentryFi.apk",
-  "publishedAt": "2026-11-24T23:06:50.607Z"
+  "publishedAt": "2026-12-05T22:11:33.564Z"
 }
