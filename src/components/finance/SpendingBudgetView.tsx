@@ -3185,14 +3185,14 @@ const MobileTxnRow = ({
       onKeyDown={e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); activate(); } }}
       onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={cancelPress} onPointerLeave={cancelPress} onPointerCancel={cancelPress}
       onContextMenu={e => e.preventDefault()}
-      className={cn("w-full min-h-[64px] px-4 py-3 flex items-start gap-3 text-left select-none active:bg-muted/30 transition-colors outline-none focus-visible:bg-muted/30",
+      className={cn("w-full min-h-[52px] px-4 py-2 flex items-center gap-3 text-left select-none active:bg-muted/30 transition-colors outline-none focus-visible:bg-muted/30",
         selected && "bg-[hsl(var(--primary)/0.08)]", t.pending && !selected && "bg-warning/[0.03]")}>
       {selected ? (
-        <div className="relative h-8 w-8 rounded-full shrink-0 grid place-items-center bg-[hsl(var(--primary))] text-primary-foreground" aria-hidden>
+        <div className="relative h-7 w-7 rounded-full shrink-0 grid place-items-center bg-[hsl(var(--primary))] text-primary-foreground" aria-hidden>
           <Check className="h-4 w-4"/>
         </div>
       ) : (
-        <MerchantLogo name={nm} category={formatCat(cat)} website={t.website} logoUrl={t.logo_url} size={32}/>
+        <MerchantLogo name={nm} category={formatCat(cat)} website={t.website} logoUrl={t.logo_url} size={28}/>
       )}
       <div className="min-w-0 flex-1">
         <div className="flex items-center gap-1.5 min-w-0">
@@ -3206,19 +3206,16 @@ const MobileTxnRow = ({
           )}
         </div>
         <div className="flex items-center gap-1.5 text-[11px] text-muted-foreground mt-0.5 min-w-0">
-          {/* The global touch rule gives every button a 40px min-height;
-              the type chip is a secondary control inside a compact row, so it's
-              capped at 28px to keep rows compact. */}
-          <span onClick={e=>e.stopPropagation()} onPointerDown={e=>e.stopPropagation()} className="shrink-0 [&_button]:!min-h-[28px]">
-            <TypeControl t={t} txnType={txnType} edited={edited} onChangeType={onChangeType} compact/>
-          </span>
+          {/* Only transactions that do NOT count as spending get a tag, so it's clear why a
+              row is excluded; changing the type happens in the detail sheet. */}
+          {!countsAsSpend(txnType) && !isIncomeClass(txnType) && (
+            <span className="shrink-0 rounded-full bg-muted/60 px-1.5 text-[10.5px] font-semibold text-muted-foreground">{txnTypeOption(txnType).short}</span>
+          )}
           <span className="truncate min-w-0" title={formatCat(cat)} style={{ color: vivid(col) }}>{formatCat(cat)}</span>
+          {visibleCols.has("account") && acc && <span className="shrink-0 truncate max-w-[40%]" title={accLabel ?? undefined}>· {acc.mask ? `••${acc.mask}` : (acc.name ?? "Account")}</span>}
         </div>
-        {visibleCols.has("account") && accLabel && (
-          <div className="mt-0.5 truncate text-[12px] text-muted-foreground" title={accLabel}>{accLabel}</div>
-        )}
       </div>
-      <div className="shrink-0 self-start pt-0.5 text-right">
+      <div className="shrink-0 text-right">
         {visibleCols.has("amount") && (
           <div data-txn-amount className={cn("text-[15px] font-bold tabular whitespace-nowrap", t.pending ? "text-muted-foreground" : txnAmountClass(t.amount))}>{fmtTxnAmount(t.amount)}</div>
         )}
@@ -3227,57 +3224,3 @@ const MobileTxnRow = ({
     </div>
   );
 };
-
-// ── "Change type" control (row chip + menu) ─────────────────────────────────
-// Lets the user override how any transaction is treated (spending, bill,
-// income, card payment, savings, transfer to/from someone, internal) with a
-// small "Edited" mark once they've overridden the automatic classification.
-const typeTone = (c: TxnClass): string =>
-  c.startsWith("income_") || c === "savings_contribution" || c === "transfer_in" ? "text-positive bg-[hsl(var(--positive)/0.12)]"
-  : c === "credit_card_payment" ? "text-[hsl(215_40%_72%)] bg-[hsl(215_40%_60%/0.14)]"
-  : c === "transfer_out" ? "text-[hsl(30_60%_68%)] bg-[hsl(30_60%_60%/0.12)]"
-  : c === "transfer_internal" ? "text-muted-foreground/80 bg-muted/40"
-  : "text-muted-foreground bg-muted/60";
-function TypeControl({ t, txnType, edited, onChangeType, compact = false }: {
-  t: PTxn; txnType: TxnClass; edited: boolean; onChangeType: (t:PTxn, type:TxnClass)=>void; compact?: boolean;
-}) {
-  const menu = useFloatingMenu();
-  // Left-anchored to the chip (it sits at the left edge of the row), unlike
-  // the right-anchored category picker.
-  const [left, setLeft] = useState(8);
-  const def = txnTypeOption(txnType);
-  return (
-    <>
-      <button ref={menu.btnRef} type="button" onClick={e => { e.stopPropagation(); const r = e.currentTarget.getBoundingClientRect(); setLeft(Math.max(8, Math.min(r.left, window.innerWidth - 264))); menu.toggle(); }}
-        title={`Type: ${def.label}${edited ? " (edited by you)" : ""}. Click to change.`}
-        aria-label={`Change type, currently ${def.label}`}
-        className={cn("inline-flex items-center gap-1 rounded-full px-1.5 py-0.5 text-[11px] font-semibold whitespace-nowrap transition-colors hover:ring-1 hover:ring-[hsl(var(--primary)/0.5)]", typeTone(txnType))}>
-        {def.short}
-        {edited && <span className="inline-flex items-center gap-0.5 text-[hsl(var(--primary))] no-underline"><Pencil className="h-2 w-2"/>{!compact && "Edited"}</span>}
-        <ChevronDown className="h-2.5 w-2.5 opacity-60"/>
-      </button>
-      {menu.open && menu.pos && createPortal(
-        <>
-          <div className="fixed inset-0 z-[998]" onClick={e => { e.stopPropagation(); menu.close(); }} />
-          <div role="menu" className="spending-v2 fixed z-[999] w-64 rounded-xl border border-border bg-popover text-popover-foreground shadow-[var(--shadow-elevated)] p-1.5 overflow-y-auto"
-            style={{ top: menu.pos.top, bottom: menu.pos.bottom, left, maxHeight: menu.pos.maxHeight }}
-            onClick={e => e.stopPropagation()}>
-            <div className="px-2 pt-1 pb-1.5 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Treat this transaction as</div>
-            {TXN_TYPES.map(o => (
-              <button key={o.key} role="menuitemradio" aria-checked={o.key === def.key}
-                onClick={() => { if (o.key !== def.key) onChangeType(t, o.key); menu.close(); }}
-                className={cn("w-full min-h-11 md:min-h-9 flex items-start gap-2 rounded-lg px-2 py-1.5 text-left hover:bg-surface-hover focus-visible:bg-surface-hover focus-visible:outline-none transition-colors", o.key === def.key && "bg-[hsl(var(--primary)/0.08)]")}>
-                <span className="h-4 w-4 mt-0.5 grid place-items-center shrink-0">{o.key === def.key && <Check className="h-3.5 w-3.5 text-[hsl(var(--primary))]"/>}</span>
-                <span className="min-w-0">
-                  <span className="block text-[12.5px] font-medium text-foreground">{o.label}</span>
-                  <span className="block text-[11px] text-muted-foreground">{o.hint}</span>
-                </span>
-              </button>
-            ))}
-          </div>
-        </>,
-        document.body
-      )}
-    </>
-  );
-}
